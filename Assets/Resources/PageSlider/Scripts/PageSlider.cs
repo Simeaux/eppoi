@@ -156,27 +156,42 @@ namespace TS.PageSlider
         }
 
 
-        /// <summary>
-        /// Called by the PageScroller component when a page change starts. 
-        /// Deactivates the page at the fromIndex and activates the page at the toIndex.
-        /// </summary>
-        /// <param name="fromIndex">The index of the page that is being deactivated.</param>
-        /// <param name="toIndex">The index of the page that is being activated.</param>
         private void PageScroller_PageChangeStarted(int fromIndex, int toIndex)
         {
-            if (_pages.Count > fromIndex && _pages[fromIndex] != null)
+            if (_pages == null || _pages.Count == 0)
+                return;
+
+            if (fromIndex >= 0 && fromIndex < _pages.Count &&
+                _pages[fromIndex] != null)
+            {
                 _pages[fromIndex].ChangingToInactiveState();
-            if (_pages.Count > toIndex && _pages[toIndex] != null)
+            }
+
+            if (toIndex >= 0 && toIndex < _pages.Count &&
+                _pages[toIndex] != null)
+            {
                 _pages[toIndex].ChangingToActiveState();
+            }
         }
 
-        /// <summary>
-        /// Called by the PageScroller component when a page change ends. Sets the page at the fromIndex to inactive and the page at the toIndex to active. Updates the PageDotsIndicator and invokes the OnPageChanged event.
-        /// </summary>
-        /// <param name="fromIndex">The index of the page that is being deactivated.</param>
-        /// <param name="toIndex">The index of the page that is being activated.</param>
         private void PageScroller_PageChangeEnded(int fromIndex, int toIndex)
         {
+            if (_pages == null || _pages.Count == 0)
+                return;
+
+            if (fromIndex < 0 || fromIndex >= _pages.Count ||
+                toIndex < 0 || toIndex >= _pages.Count)
+            {
+                Debug.LogWarning(
+                    $"PageSlider: cambio pagina con indici non validi. " +
+                    $"fromIndex={fromIndex}, toIndex={toIndex}, pagine={_pages.Count}"
+                );
+                return;
+            }
+
+            if (_pages[fromIndex] == null || _pages[toIndex] == null)
+                return;
+
             _pages[fromIndex].ChangeActiveState(false);
             _pages[toIndex].ChangeActiveState(true);
 
@@ -187,7 +202,6 @@ namespace TS.PageSlider
 
             OnPageChanged?.Invoke(_pages[toIndex]);
         }
-
         /// <summary>
         /// Finds the PageScroller component within the children of the gameobject this script is attached to. 
         /// </summary>

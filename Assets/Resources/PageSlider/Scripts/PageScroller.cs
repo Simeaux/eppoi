@@ -166,37 +166,35 @@ namespace TS.PageSlider
         }
         public void OnEndDrag(PointerEventData eventData)
         {
-            // Calculate the width of a single page (normalized value between 0 and 1).
-            // This is achieved by dividing 1 by the total number of pages.
-            var pageWidth = 1f / GetPageCount();
+            if (_scrollRect == null || _scrollRect.content == null)
+                return;
 
-            // Calculate the normalized position of the current page.
-            // When snapping to a page, this position should ideally match the starting normalized position.
-            var pagePosition = _currentPage * pageWidth;
+            Canvas.ForceUpdateCanvases();
 
-            // Get the current normalized position of the scroll rect.
-            var currentPosition = _scrollRect.horizontalNormalizedPosition;
+            int lastPage = GetPageCount();
 
-            // Determine the minimum amount of drag required (normalized value) to consider a page change.
-            // This is calculated by multiplying the page width by the _minDeltaDrag value.
-            var minPageDrag = pageWidth * _minDeltaDrag;
+            // Nessuna pagina o una sola pagina: non c'è nulla da scorrere.
+            if (lastPage <= 0)
+            {
+                _currentPage = 0;
+                _targetPage = 0;
+                _moveSpeed = 0;
+                return;
+            }
 
-            // Check if the drag direction is forward or backward.
-            // This is determined by comparing the current position with the starting position.
-            // A higher current position indicates a forward drag.
-            var isForwardDrag = _scrollRect.horizontalNormalizedPosition > _startNormalizedPosition;
+            float pageWidth = 1f / lastPage;
+            float pagePosition = _currentPage * pageWidth;
 
-            // Calculate the normalized position where a page change should occur (switchPageBreakpoint).
-            // This is calculated by adding (for forward drag) or subtracting (for backward drag) 
-            // the minimum page drag distance from the current page position.
-            var switchPageBreakpoint = pagePosition + (isForwardDrag ? minPageDrag : -minPageDrag);
+            float currentPosition = _scrollRect.horizontalNormalizedPosition;
+            float minPageDrag = pageWidth * _minDeltaDrag;
 
-            // Determine if a page change should occur based on the current position and the switchPageBreakpoint.
-            // If it's a forward drag and the current position is greater than the switchPageBreakpoint, 
-            // it means the user has dragged enough to switch to the next page.
-            // Similarly, for a backward drag, if the current position is less than the switchPageBreakpoint, 
-            // a page change to the previous page is triggered.
-            var page = _currentPage;
+            bool isForwardDrag = currentPosition > _startNormalizedPosition;
+
+            float switchPageBreakpoint =
+                pagePosition + (isForwardDrag ? minPageDrag : -minPageDrag);
+
+            int page = _currentPage;
+
             if (isForwardDrag && currentPosition > switchPageBreakpoint)
             {
                 page++;
@@ -206,10 +204,11 @@ namespace TS.PageSlider
                 page--;
             }
 
-            // Call the ScrollToPage function to initiate the page change animation for the determined page.
+            // Impedisce di superare la prima o l'ultima pagina.
+            page = Mathf.Clamp(page, 0, lastPage);
+
             ScrollToPage(page);
         }
-
         /// <summary>
         /// This function handles initiating a page change animation based on a target page index 
         /// during a scroll interaction. It calculates the target scroll position, determines if a page change 
@@ -218,37 +217,65 @@ namespace TS.PageSlider
         /// <param name="page">The index of the target page to scroll to.</param>
         private void ScrollToPage(int page)
         {
-            // Calculate the target normalized position for the scroll rect based on the target page index.
+            if (_scrollRect == null || _scrollRect.content == null)
+                return;
+
+            int lastPage = GetPageCount();
+
+            page = Mathf.Clamp(page, 0, lastPage);
+
             _targetNormalizedPosition = GetTargetPagePosition(page);
 
-            // Calculate the speed required to reach the target position within the snap duration.
-            _moveSpeed = (_targetNormalizedPosition - _scrollRect.horizontalNormalizedPosition) / _snapDuration;
+            _moveSpeed = 0;
 
-            // Update the target page variable to reflect the new target page.
             _targetPage = page;
 
-            // If the target page is different from the current page, 
-            // invoke the OnPageChangeStarted event to signal the beginning of the page change animation.
-            if (_targetPage != _currentPage)
+            if (_targetPage == _currentPage)
             {
-                OnPageChangeStarted?.Invoke(_currentPage, _targetPage);
+                _scrollRect.horizontalNormalizedPosition = _targetNormalizedPosition;
+                return;
             }
-        }
 
+            _moveSpeed =
+                (_targetNormalizedPosition - _scrollRect.horizontalNormalizedPosition)
+                / Mathf.Max(_snapDuration, 0.01f);
+
+            OnPageChangeStarted?.Invoke(_currentPage, _targetPage);
+        }
         /// <summary>
         /// Calculates the number of scrollable pages in the scroll view, considering the content and viewport width.
         /// </summary>
         /// <returns>The number of scrollable pages.</returns>
         private int GetPageCount()
         {
-            var contentWidth = _scrollRect.content.rect.width;
-            var rectWidth = ((RectTransform)_scrollRect.transform).rect.size.x;
-            return Mathf.RoundToInt(contentWidth / rectWidth) - 1;
+            if (_scrollRect == null || _scrollRect.content == null)
+                return 0;
+
+            float contentWidth = _scrollRect.content.rect.width;
+            float viewportWidth = _scrollRect.viewport != null
+                ? _scrollRect.viewport.rect.width
+                : ((RectTransform)_scrollRect.transform).rect.width;
+
+            if (viewportWidth <= 0 || contentWidth <= 0)
+                return 0;
+
+            // Restituisce l'indice dell'ultima pagina, non il numero totale.
+            return Mathf.Max(
+                0,
+                Mathf.CeilToInt(contentWidth / viewportWidth) - 1
+            );
         }
 
         private float GetTargetPagePosition(int page)
         {
-            return page * (1f / GetPageCount());
+            int lastPage = GetPageCount();
+
+            if (lastPage <= 0)
+                return 0f;
+
+            page = Mathf.Clamp(page, 0, lastPage);
+
+            return page * (1f / lastPage);
         }
 
         private ScrollRect FindScrollRect()

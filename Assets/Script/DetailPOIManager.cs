@@ -10,7 +10,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TextCore;
 using UnityEngine.UI;
-using UnityEngine.UIElements;
+//using UnityEngine.UIElements;
 using static ARLocation.MapboxRoutes.SampleProject.ArMenuController;
 using static DBClass;
 
@@ -35,6 +35,11 @@ public class DetailPOIManager : MonoBehaviour, IPointerClickHandler
     private int _lingua_selezionata = 1;
     private Color lightgray = new Color(0.8f, 0.8f, 0.8f, 1.0f);
 
+
+    private ScrollRect scrollRectItinerario;
+    private RectTransform contentOriginale;
+    private GameObject contenitoreItinerarioUI;
+    private TMP_Text testoDescrizioniItinerario;
 
     private void Start()
     {
@@ -83,7 +88,7 @@ public class DetailPOIManager : MonoBehaviour, IPointerClickHandler
             {
                 Pois.descrizione.text = string.Empty;
                 Pois.scrollview_list_img.gameObject.SetActive(true);
-string _tipo_visualizzato = "";
+                string _tipo_visualizzato = "";
                 if (tipo == 3)
                     _tipo_visualizzato = _lingua_selezionata == 1 ? "PUNTO DI INTERESSE" : "POINT OF INTEREST";
                 else if (tipo == 1)
@@ -308,6 +313,7 @@ string _tipo_visualizzato = "";
                 }
                 else if (tipo == 1)
                 {
+                    Pois.descrizione.text = string.Empty;
                     long ID = long.Parse(_ID);
                     var _pxtList = _DBClass.getPOIXTAPPE(null, null, null, ID);
                     var _poiList = _DBClass.getPOI(null, null, null, 0, null, null, true, null, ID);
@@ -316,11 +322,13 @@ string _tipo_visualizzato = "";
 
                     int _numero_immagine = 0;
 
+                    string testoIntroduzione = "\n\n\n\n\n";
+
                     foreach (DBClass.PERCORSO _p in _PERCORSO)
                     {
                         if (_p != null)
                         {
-                            Pois.descrizione.text += "\n\n\n\n\n";
+                            //Pois.descrizione.text += "\n\n\n\n\n";
 
                             ID_selected.text = _ID;
                             DetailPOI.enabled = true;
@@ -335,7 +343,7 @@ string _tipo_visualizzato = "";
                             if (_p.Listimages != null && _p.Listimages.Count > 0)
                             {
 
-                                Pois.descrizione.text += "\n\n\n\n\n\n";
+                                //Pois.descrizione.text += "\n\n\n\n\n\n";
 
 
                                 Debug.Log($"foto da visualizzare {_p.Listimages.Count}");
@@ -370,9 +378,22 @@ string _tipo_visualizzato = "";
                                     if (_panelItinerario != null)
                                     {
                                         _panelItinerario.gameObject.SetActive(true);
-                                        RectTransform rect = _panelItinerario.GetComponent<RectTransform>();
+
+                                        RectTransform rect =
+                                            _panelItinerario.GetComponent<RectTransform>();
+
                                         if (rect != null)
-                                            rect.anchoredPosition = new Vector2(0, -430f);
+                                        {
+                                            float altezzaPannello = rect.rect.height;
+
+                                            // Ancora il pannello al bordo inferiore del PageSlider
+                                            rect.anchorMin = new Vector2(0f, 0f);
+                                            rect.anchorMax = new Vector2(1f, 0f);
+                                            rect.pivot = new Vector2(0.5f, 1f);
+
+                                            rect.anchoredPosition = Vector2.zero;
+                                            rect.sizeDelta = new Vector2(0f, altezzaPannello);
+                                        }
                                         var _oggettiItinerario = _panelItinerario.gameObject.transform.Find("distanza");
                                         if (_p.lunghezza != null && !string.IsNullOrEmpty(_p.lunghezza))
                                         {
@@ -483,35 +504,31 @@ string _tipo_visualizzato = "";
                             Pois.tipo.text = _lingua_selezionata == 1 ? "Itinerario" : "Itinerary";
 
 
-                            if (_p.descrizione != null && _p.descrizione.Count > 0)
-                                Pois.descrizione.text += _p.descrizione[0].descrizione + "\n\n\n\n";
-                            // Aggiungo le tappe
-                            bool tappe = false;
-                            var unicode = 9312;
 
-                            var titolo_tappe = false;
+                            if (_p.descrizione != null && _p.descrizione.Count > 0)
+                                testoIntroduzione += _p.descrizione[0].descrizione;
+                            testoIntroduzione += "\n";
+                            // Riepilogo tappe: verrà costruito con elementi UI
+                            bool tappe = false;
+                            List<(int ordine, string nome)> elencoTappe = new List<(int, string)>();
+
                             foreach (var txp in _DBClass.getTAPPEXPERCORSI(null, null, _p.id))
                             {
                                 foreach (var _t in _DBClass.getTAPPE(_lingua_selezionata, txp.tappa_id))
                                 {
-                                    if (!titolo_tappe)
-                                    {
-                                        Pois.descrizione.text += "<br><b>Tappe itinerario</b>";
-                                        titolo_tappe = true;
-                                    }
-                                    Pois.descrizione.text += "<br><b><size=120%>\\u" + unicode.ToString("X") + "</size><color=#E8531E><link=tappa_" + txp.ordine + ">" + _t.nome_tappa + "</link></color></b>";
-                                    unicode++;
+                                    elencoTappe.Add((txp.ordine, _t.nome_tappa));
                                 }
                             }
-                            if (titolo_tappe)
-                                Pois.descrizione.text += "<br><align=center><s>_________</s></align>";
-                            unicode = 9312;
+                            int unicode = 9312;
                             foreach (var txp in _DBClass.getTAPPEXPERCORSI(null, null, _p.id))
                             {
                                 foreach (var _t in _DBClass.getTAPPE(_lingua_selezionata, txp.tappa_id))
                                 {
-                                    Pois.descrizione.text += "<link=ancora_tappa_" + txp.ordine + "></link>";
-                                    Pois.descrizione.text += "<br><b><size=120%>\\u" + unicode.ToString("X") + "</size><color=#E8531E>" + _t.nome_tappa + "</color></b>" + "\n";
+                                    Pois.descrizione.text +=
+                                        "<link=ancora_tappa_" + txp.ordine + ">" +
+                                        "<br><b><size=120%>\\u" + unicode.ToString("X") +
+                                        "</size><color=#E8531E>" + _t.nome_tappa +
+                                        "</color></b></link>\n";
                                     unicode++;
                                     if (_t.tappe_text != null && _t.tappe_text.Count > 0)
                                     {
@@ -623,7 +640,11 @@ string _tipo_visualizzato = "";
 
                             Pois.descrizione.text = _DBClass.pulisciHTML(Pois.descrizione.text);
 
+                            PreparaLayoutItinerarioUI();
 
+                            CreaIntroduzioneItinerarioUI(testoIntroduzione);
+
+                            CreaCardTappeUI(elencoTappe);
 
                             Texture2D texturePunti = Resources.Load<Texture2D>("Icone/punti di interesse nero");
                             texturePunti.name = "poi";
@@ -843,14 +864,961 @@ string _tipo_visualizzato = "";
                                 }
                                 //Pois.descrizione.text = "\n\n\n\n\n\n\n\n\n\n"+ Pois.descrizione.text;
                             }
+                            RiordinaElementiItinerario();
                         }
                     }
+                    RiordinaElementiItinerario();
                 }
             }
         }
     }
 
 
+    private float CalcolaSporgenzaInferiorePageSlider(RectTransform slider)
+    {
+        if (slider == null)
+            return 0f;
+
+        float limiteInferiore = slider.rect.yMin;
+        Vector3[] angoli = new Vector3[4];
+
+        RectTransform[] elementi =
+            slider.GetComponentsInChildren<RectTransform>(true);
+
+        foreach (RectTransform elemento in elementi)
+        {
+            if (elemento == slider)
+                continue;
+
+            elemento.GetWorldCorners(angoli);
+
+            foreach (Vector3 angolo in angoli)
+            {
+                float y = slider.InverseTransformPoint(angolo).y;
+                limiteInferiore = Mathf.Min(limiteInferiore, y);
+            }
+        }
+
+        return Mathf.Max(0f, slider.rect.yMin - limiteInferiore);
+    }
+
+    private void AggiornaSpazioPageSlider(
+        RectTransform slider,
+        RectTransform contenitore)
+    {
+        if (slider == null || contenitore == null)
+            return;
+
+        Canvas.ForceUpdateCanvases();
+
+        // Rapporto altezza/larghezza dell'immagine.
+        // 0.60 mantiene un formato orizzontale simile
+        // a quello della schermata iniziale.
+        float rapportoAltezza = 0.60f;
+
+        float larghezza = slider.rect.width;
+
+        if (larghezza <= 0)
+        {
+            Debug.LogError("PAGE SLIDER: larghezza non valida");
+            return;
+        }
+
+        float altezzaCorretta = larghezza * rapportoAltezza;
+
+        LayoutElement leSlider = slider.GetComponent<LayoutElement>();
+
+        if (leSlider == null)
+            leSlider = slider.gameObject.AddComponent<LayoutElement>();
+
+        // Impedisce al PageSlider di espandersi verticalmente.
+        leSlider.minHeight = altezzaCorretta;
+        leSlider.preferredHeight = altezzaCorretta;
+        leSlider.flexibleHeight = 0;
+        leSlider.flexibleWidth = 1;
+
+        RectTransform spacer = contenitore.Find(
+            "SpazioPageSlider"
+        ) as RectTransform;
+
+        if (spacer == null)
+        {
+            GameObject spazio = new GameObject(
+                "SpazioPageSlider",
+                typeof(RectTransform),
+                typeof(LayoutElement)
+            );
+
+            spacer = spazio.GetComponent<RectTransform>();
+            spacer.SetParent(contenitore, false);
+        }
+
+        LayoutElement leSpacer = spacer.GetComponent<LayoutElement>();
+
+        leSpacer.minHeight = 8f;
+        leSpacer.preferredHeight = 8f;
+        leSpacer.flexibleHeight = 0;
+
+        Canvas.ForceUpdateCanvases();
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(slider);
+
+        Debug.Log(
+            "PAGE SLIDER - Larghezza: " + larghezza +
+            " | Altezza impostata: " + altezzaCorretta
+        );
+    }
+
+    private void PreparaLayoutItinerarioUI()
+    {
+        if (Pois == null || Pois.descrizione == null || Pois.scrollview == null)
+        {
+            Debug.LogError("PREPARA LAYOUT: riferimenti Pois non validi");
+            return;
+        }
+
+        ScrollRect sr = Pois.scrollview.GetComponentInParent<ScrollRect>(true);
+
+        if (sr == null || sr.viewport == null || sr.content == null)
+        {
+            Debug.LogError("PREPARA LAYOUT: ScrollRect non valido");
+            return;
+        }
+
+        scrollRectItinerario = sr;
+
+        RectTransform rectNuovo = null;
+        RectTransform originale = null;
+        Transform pageSlider = null;
+
+        float altezzaOriginalePageSlider = -1f;
+
+        // Verifica se il contenitore è già stato creato
+        if (sr.content.name == "ContentItinerarioUI")
+        {
+            rectNuovo = sr.content;
+
+            originale = rectNuovo.Find("Content") as RectTransform;
+
+            // Cerca PageSlider direttamente nel contenitore.
+            pageSlider = rectNuovo.Find("PageSlider");
+
+            // Se non lo trova, cerca dentro Content.
+            if (pageSlider == null && originale != null)
+            {
+                pageSlider = originale.Find("PageSlider");
+
+                // Se trovato dentro Content, lo sposta fuori.
+                if (pageSlider != null)
+                {
+                    pageSlider.SetParent(rectNuovo, false);
+
+                    Debug.Log(
+                        "PAGE SLIDER: estratto da Content e spostato in ContentItinerarioUI"
+                    );
+                }
+            }
+        }
+        else
+        {
+            // Prima apertura: recupera la gerarchia originale
+            originale = sr.content;
+            pageSlider = originale.Find("PageSlider");
+
+            GameObject nuovoContent = new GameObject(
+                "ContentItinerarioUI",
+                typeof(RectTransform),
+                typeof(VerticalLayoutGroup),
+                typeof(ContentSizeFitter)
+            );
+
+            rectNuovo = nuovoContent.GetComponent<RectTransform>();
+
+            rectNuovo.SetParent(sr.viewport, false);
+
+            rectNuovo.anchorMin = new Vector2(0, 1);
+            rectNuovo.anchorMax = new Vector2(1, 1);
+            rectNuovo.pivot = new Vector2(0.5f, 1);
+            rectNuovo.anchoredPosition = Vector2.zero;
+            rectNuovo.sizeDelta = Vector2.zero;
+
+            // Sposta il contenuto originale
+            originale.SetParent(rectNuovo, false);
+
+            // Sposta lo slider come elemento autonomo
+            if (pageSlider != null)
+                pageSlider.SetParent(rectNuovo, false);
+
+            sr.content = rectNuovo;
+        }
+        if (pageSlider != null)
+        {
+            RectTransform rtSliderOriginale =
+                pageSlider.GetComponent<RectTransform>();
+
+            if (rtSliderOriginale != null)
+            {
+                altezzaOriginalePageSlider = rtSliderOriginale.rect.height;
+
+                Debug.Log(
+                    "PAGE SLIDER: altezza originale = " +
+                    altezzaOriginalePageSlider
+                );
+            }
+        }
+        if (originale == null)
+        {
+            Debug.LogError("PREPARA LAYOUT: Content originale non trovato");
+            return;
+        }
+
+        contentOriginale = originale;
+
+        contenitoreItinerarioUI = rectNuovo.gameObject;
+
+        VerticalLayoutGroup layout =
+            rectNuovo.GetComponent<VerticalLayoutGroup>();
+
+        if (layout == null)
+            layout = rectNuovo.gameObject.AddComponent<VerticalLayoutGroup>();
+
+        layout.padding = new RectOffset(8, 8, 4, 4);
+        layout.spacing = 5;
+        layout.childAlignment = TextAnchor.UpperCenter;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+
+        ContentSizeFitter fitter =
+            rectNuovo.GetComponent<ContentSizeFitter>();
+
+        if (fitter == null)
+            fitter = rectNuovo.gameObject.AddComponent<ContentSizeFitter>();
+
+        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        // Impostazioni del contenuto testuale
+        RectTransform rtContent = originale.GetComponent<RectTransform>();
+
+        rtContent.anchorMin = new Vector2(0, 1);
+        rtContent.anchorMax = new Vector2(1, 1);
+        rtContent.pivot = new Vector2(0.5f, 1);
+        rtContent.anchoredPosition = Vector2.zero;
+        rtContent.sizeDelta = Vector2.zero;
+
+        LayoutElement leContent = originale.GetComponent<LayoutElement>();
+
+        if (leContent == null)
+            leContent = originale.gameObject.AddComponent<LayoutElement>();
+
+        leContent.flexibleHeight = 0;
+        leContent.flexibleWidth = 1;
+
+        if (pageSlider != null)
+        {
+            pageSlider.SetParent(rectNuovo, false);
+
+            RectTransform rtSlider =
+                pageSlider.GetComponent<RectTransform>();
+
+            LayoutElement leSlider =
+                pageSlider.GetComponent<LayoutElement>();
+
+            if (leSlider == null)
+                leSlider = pageSlider.gameObject.AddComponent<LayoutElement>();
+
+            // Non utilizzare più l'altezza complessiva dei pannelli.
+            // Mantieni quella originale dello slider.
+            leSlider.minHeight = altezzaOriginalePageSlider;
+            leSlider.preferredHeight = altezzaOriginalePageSlider;
+            leSlider.flexibleHeight = 0;
+            leSlider.flexibleWidth = 1;
+
+            rtSlider.SetAsFirstSibling();
+
+            // Aggiorna lo spazio occupato dai pannelli sottostanti
+            Canvas.ForceUpdateCanvases();
+
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rtSlider);
+
+            AggiornaSpazioPageSlider(rtSlider, rectNuovo);
+
+            // Ordine stabile ad ogni apertura
+            rtSlider.SetAsFirstSibling();
+        }
+
+        // Mantiene l'ordine degli altri elementi già esistenti
+        Transform introduzione = rectNuovo.Find("IntroduzioneItinerario");
+        Transform card = rectNuovo.Find("CardTappeItinerario");
+        Transform spacer = rectNuovo.Find("SpazioPageSlider");
+
+        int indice = 0;
+
+        if (pageSlider != null)
+            pageSlider.SetSiblingIndex(indice++);
+
+        if (spacer != null)
+            spacer.SetSiblingIndex(indice++);
+
+        if (introduzione != null)
+            introduzione.SetSiblingIndex(indice++);
+
+        if (card != null)
+            card.SetSiblingIndex(indice++);
+
+        originale.SetSiblingIndex(indice);
+
+        sr.content = rectNuovo;
+
+        Canvas.ForceUpdateCanvases();
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(rectNuovo);
+
+        Debug.Log("Layout itinerario preparato e ordine ripristinato.");
+        StampaGerarchiaItinerario(rectNuovo);
+    }
+
+
+    private string GetPercorsoGerarchia(Transform t)
+    {
+        string percorso = "";
+
+        while (t != null)
+        {
+            percorso = t.name + (string.IsNullOrEmpty(percorso)
+                ? ""
+                : "/" + percorso);
+
+            t = t.parent;
+        }
+
+        return percorso;
+    }
+    private Color coloreTappa = new Color32(232, 83, 30, 255);
+    private Color coloreSeparatore = new Color32(232, 224, 213, 255);
+
+
+
+    private void CreaIntroduzioneItinerarioUI(string testo)
+    {
+        if (contenitoreItinerarioUI == null)
+            return;
+
+        Transform parent = contenitoreItinerarioUI.transform;
+
+        // Elimina un'eventuale introduzione precedente
+        Transform precedente = parent.Find("IntroduzioneItinerario");
+
+        if (precedente != null)
+        {
+            precedente.name = "IntroduzioneItinerario_DaEliminare";
+            Destroy(precedente.gameObject);
+        }
+
+        // Se non c'è testo, non creare il componente
+        //if (string.IsNullOrWhiteSpace(testo))
+        //    return;
+
+        // Individua il punto dopo cui inserire l'introduzione
+        Transform spacer = parent.Find("SpazioPageSlider");
+        Transform pageSlider = parent.Find("PageSlider");
+
+        int indiceInserimento = 0;
+
+        if (spacer != null)
+        {
+            indiceInserimento = spacer.GetSiblingIndex() + 1;
+        }
+        else if (pageSlider != null)
+        {
+            indiceInserimento = pageSlider.GetSiblingIndex() + 1;
+        }
+
+        // Crea l'oggetto introduzione
+        GameObject oggetto = new GameObject(
+            "IntroduzioneItinerario",
+            typeof(RectTransform),
+            typeof(TextMeshProUGUI),
+            typeof(LayoutElement)
+        );
+
+        oggetto.transform.SetParent(parent, false);
+
+        oggetto.transform.SetSiblingIndex(
+            Mathf.Min(indiceInserimento, parent.childCount - 1)
+        );
+
+        TextMeshProUGUI tmp = oggetto.GetComponent<TextMeshProUGUI>();
+
+        // Mantiene lo stile del testo originale
+        tmp.font = Pois.descrizione.font;
+        tmp.fontSharedMaterial = Pois.descrizione.fontSharedMaterial;
+        tmp.fontSize = Pois.descrizione.fontSize;
+        tmp.fontStyle = Pois.descrizione.fontStyle;
+        tmp.color = Pois.descrizione.color;
+        tmp.alignment = Pois.descrizione.alignment;
+        tmp.enableWordWrapping = Pois.descrizione.enableWordWrapping;
+        tmp.richText = true;
+        tmp.margin = Pois.descrizione.margin;
+        tmp.lineSpacing = Pois.descrizione.lineSpacing;
+        tmp.paragraphSpacing = Pois.descrizione.paragraphSpacing;
+        tmp.raycastTarget = false;
+
+        tmp.text = _DBClass.pulisciHTML(testo);
+
+        LayoutElement le = oggetto.GetComponent<LayoutElement>();
+        le.flexibleWidth = 1;
+        le.flexibleHeight = 0;
+    }
+
+    private void CreaCardTappeUI(List<(int ordine, string nome)> tappe)
+    {
+        if (contenitoreItinerarioUI == null)
+            return;
+
+        Transform content = contenitoreItinerarioUI.transform;
+        Transform cardPrecedente = content.Find("CardTappeItinerario");
+
+        if (cardPrecedente != null)
+        {
+            cardPrecedente.name = "CardTappeItinerario_DaEliminare";
+            Destroy(cardPrecedente.gameObject);
+        }
+
+        if (tappe == null || tappe.Count == 0)
+            return;
+
+        GameObject card = new GameObject(
+            "CardTappeItinerario",
+            typeof(RectTransform),
+            typeof(Image),
+            typeof(VerticalLayoutGroup),
+            typeof(ContentSizeFitter),
+            typeof(LayoutElement)
+        );
+
+        card.transform.SetParent(content, false);
+        RectTransform rectCard = card.GetComponent<RectTransform>();
+
+        rectCard.anchorMin = new Vector2(0f, rectCard.anchorMin.y);
+        rectCard.anchorMax = new Vector2(1f, rectCard.anchorMax.y);
+        rectCard.offsetMin = new Vector2(0f, rectCard.offsetMin.y);
+        rectCard.offsetMax = new Vector2(0f, rectCard.offsetMax.y);
+
+        // La card viene collocata dopo l'introduzione
+        // e prima del testo dettagliato delle tappe.
+        Transform introduzione = content.Find("IntroduzioneItinerario");
+
+        card.transform.SetSiblingIndex(
+            introduzione != null ? introduzione.GetSiblingIndex() + 1 : 0
+        );
+
+        Image sfondo = card.GetComponent<Image>();
+        sfondo.color = new Color(1f, 1f, 1f, 0f);
+
+
+
+        VerticalLayoutGroup layout = card.GetComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(0, 0, 60, 0);
+        layout.spacing = 0;
+        layout.childAlignment = TextAnchor.UpperLeft;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+
+        ContentSizeFitter fitter = card.GetComponent<ContentSizeFitter>();
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+
+        LayoutElement leCard = card.GetComponent<LayoutElement>();
+        leCard.flexibleWidth = 1;
+        leCard.flexibleHeight = 0;
+
+        // Titolo
+        GameObject titolo = new GameObject(
+            "TitoloTappe",
+            typeof(RectTransform),
+            typeof(TextMeshProUGUI),
+            typeof(LayoutElement)
+        );
+
+        titolo.transform.SetParent(card.transform, false);
+
+        TextMeshProUGUI tmpTitolo = titolo.GetComponent<TextMeshProUGUI>();
+        tmpTitolo.text = _lingua_selezionata == 1
+            ? "TAPPE DELL'ITINERARIO"
+            : "ITINERARY STAGES";
+
+        tmpTitolo.fontSize = 20;
+        tmpTitolo.fontStyle = FontStyles.Bold;
+        tmpTitolo.color = new Color32(181, 169, 154, 255);
+        tmpTitolo.raycastTarget = false;
+        titolo.GetComponent<LayoutElement>().preferredHeight = 50;
+
+        for (int i = 0; i < tappe.Count; i++)
+        {
+            int ordine = tappe[i].ordine;
+            string nomeTappa = tappe[i].nome;
+
+            GameObject riga = CreaRigaTappaUI(
+                card.transform,
+                i + 1,
+                nomeTappa,
+                i == 0,
+                i == tappe.Count - 1
+            );
+
+            Button btn = riga.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+
+            btn.onClick.AddListener(() =>
+            {
+                Debug.Log("CLICCATA TAPPA: " + ordine + " - " + nomeTappa);
+                VaiAllaTappa(ordine);
+            });
+            if (i < tappe.Count - 1)
+            {
+                GameObject separatore = new GameObject(
+                    "Separatore",
+                    typeof(RectTransform),
+                    typeof(Image),
+                    typeof(LayoutElement)
+                );
+
+                separatore.transform.SetParent(card.transform, false);
+
+                Image imgSep = separatore.GetComponent<Image>();
+                imgSep.color = coloreSeparatore;
+
+                LayoutElement leSep = separatore.GetComponent<LayoutElement>();
+                leSep.minHeight = 1;
+                leSep.preferredHeight = 1;
+                leSep.flexibleHeight = 0;
+            }
+
+        }
+    }
+
+    private void RiordinaElementiItinerario()
+    {
+        if (contenitoreItinerarioUI == null)
+            return;
+
+        Transform parent = contenitoreItinerarioUI.transform;
+
+        Transform pageSlider = parent.Find("PageSlider");
+
+        if (pageSlider == null)
+        {
+            Transform contentOriginale = parent.Find("Content");
+
+            if (contentOriginale != null)
+            {
+                pageSlider = contentOriginale.Find("PageSlider");
+
+                if (pageSlider != null)
+                {
+                    pageSlider.SetParent(parent, false);
+
+                    Debug.Log(
+                        "PAGE SLIDER: recuperato da Content durante il riordino"
+                    );
+                }
+            }
+        }
+
+        Transform spacer = parent.Find("SpazioPageSlider");
+        Transform introduzione = parent.Find("IntroduzioneItinerario");
+        Transform card = parent.Find("CardTappeItinerario");
+        Transform content = parent.Find("Content");
+
+        int indice = 0;
+
+        if (pageSlider != null)
+            pageSlider.SetSiblingIndex(indice++);
+
+        if (spacer != null)
+            spacer.SetSiblingIndex(indice++);
+
+        if (introduzione != null)
+            introduzione.SetSiblingIndex(indice++);
+
+        if (card != null)
+            card.SetSiblingIndex(indice++);
+
+        if (content != null)
+            content.SetSiblingIndex(indice++);
+
+        Canvas.ForceUpdateCanvases();
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(
+            parent.GetComponent<RectTransform>()
+        );
+
+        Debug.Log("ORDINE ITINERARIO RIPRISTINATO");
+        StampaGerarchiaItinerario(parent);
+    }
+    private static Sprite spriteCerchioTappa;
+    private static Sprite spriteRigaAngoliSuperiori;
+    private static Sprite spriteRigaAngoliInferiori;
+
+
+
+    private Sprite CreaSpriteForma(
+        bool cerchio,
+        bool arrotondaAlto,
+        bool arrotondaBasso)
+    {
+        const int dimensione = 64;
+        const int raggio = 40;
+        const int antiAliasing = 4;
+
+        Texture2D texture = new Texture2D(
+            dimensione,
+            dimensione,
+            TextureFormat.RGBA32,
+            false
+        );
+
+        texture.filterMode = FilterMode.Bilinear;
+        texture.wrapMode = TextureWrapMode.Clamp;
+
+        float raggioQuadrato = raggio * raggio;
+
+        for (int y = 0; y < dimensione; y++)
+        {
+            for (int x = 0; x < dimensione; x++)
+            {
+                int coperti = 0;
+
+                for (int sy = 0; sy < antiAliasing; sy++)
+                {
+                    for (int sx = 0; sx < antiAliasing; sx++)
+                    {
+                        float px = x + (sx + 0.5f) / antiAliasing;
+                        float py = y + (sy + 0.5f) / antiAliasing;
+
+                        bool dentro = true;
+
+                        if (cerchio)
+                        {
+                            float raggioCerchio = dimensione / 2f;
+
+                            float dx = px - dimensione / 2f;
+                            float dy = py - dimensione / 2f;
+
+                            dentro =
+                                dx * dx + dy * dy <= raggioCerchio * raggioCerchio;
+                        }
+                        else
+                        {
+                            // Angoli superiori
+                            if (arrotondaAlto && py > dimensione - raggio)
+                            {
+                                if (px < raggio)
+                                {
+                                    float dx = px - raggio;
+                                    float dy = py - (dimensione - raggio);
+
+                                    dentro = dx * dx + dy * dy <= raggioQuadrato;
+                                }
+                                else if (px > dimensione - raggio)
+                                {
+                                    float dx = px - (dimensione - raggio);
+                                    float dy = py - (dimensione - raggio);
+
+                                    dentro = dx * dx + dy * dy <= raggioQuadrato;
+                                }
+                            }
+
+                            // Angoli inferiori
+                            if (arrotondaBasso && py < raggio)
+                            {
+                                if (px < raggio)
+                                {
+                                    float dx = px - raggio;
+                                    float dy = py - raggio;
+
+                                    dentro = dx * dx + dy * dy <= raggioQuadrato;
+                                }
+                                else if (px > dimensione - raggio)
+                                {
+                                    float dx = px - (dimensione - raggio);
+                                    float dy = py - raggio;
+
+                                    dentro = dx * dx + dy * dy <= raggioQuadrato;
+                                }
+                            }
+                        }
+
+                        if (dentro)
+                            coperti++;
+                    }
+                }
+
+                float alpha = (float)coperti /
+                    (antiAliasing * antiAliasing);
+
+                texture.SetPixel(
+                    x,
+                    y,
+                    new Color(1f, 1f, 1f, alpha)
+                );
+            }
+        }
+
+        texture.Apply();
+
+        Sprite sprite = Sprite.Create(
+            texture,
+            new Rect(0, 0, dimensione, dimensione),
+            new Vector2(0.5f, 0.5f),
+            100,
+            0,
+            SpriteMeshType.FullRect,
+            new Vector4(raggio, raggio, raggio, raggio)
+        );
+
+        return sprite;
+    }
+
+
+
+    private Sprite GetSpriteCerchioTappa()
+    {
+        if (spriteCerchioTappa == null)
+            spriteCerchioTappa = CreaSpriteForma(true, false, false);
+
+        return spriteCerchioTappa;
+    }
+
+    private Sprite GetSpriteRigaPrimaTappa()
+    {
+        if (spriteRigaAngoliSuperiori == null)
+            spriteRigaAngoliSuperiori = CreaSpriteForma(false, true, false);
+
+        return spriteRigaAngoliSuperiori;
+    }
+
+    private Sprite GetSpriteRigaUltimaTappa()
+    {
+        if (spriteRigaAngoliInferiori == null)
+            spriteRigaAngoliInferiori = CreaSpriteForma(false, false, true);
+
+        return spriteRigaAngoliInferiori;
+    }
+
+    private void VaiAllaTappa(int ordine)
+    {
+        if (Pois == null || Pois.descrizione == null)
+            return;
+
+        TMP_Text testo = Pois.descrizione;
+
+        testo.ForceMeshUpdate();
+
+        string linkDaCercare = "ancora_tappa_" + ordine;
+
+        int indiceLink = -1;
+
+        for (int i = 0; i < testo.textInfo.linkInfo.Length; i++)
+        {
+            if (testo.textInfo.linkInfo[i].GetLinkID() == linkDaCercare)
+            {
+                indiceLink = i;
+                break;
+            }
+        }
+
+        if (indiceLink < 0)
+        {
+            Debug.LogWarning("Ancora non trovata: " + linkDaCercare);
+            return;
+        }
+
+        TMP_LinkInfo link = testo.textInfo.linkInfo[indiceLink];
+
+        int indiceCarattere = link.linkTextfirstCharacterIndex;
+
+        int numeroRiga = testo.textInfo.characterInfo[indiceCarattere].lineNumber;
+
+        float posizioneY = testo.textInfo.lineInfo[numeroRiga].ascender;
+
+        ScrollRect sr = testo.GetComponentInParent<ScrollRect>(true);
+
+        if (sr == null || sr.content == null || sr.viewport == null)
+        {
+            Debug.LogError("ScrollRect non trovato per la descrizione itinerario.");
+            return;
+        }
+
+        Vector3 posizioneMondo = testo.rectTransform.TransformPoint(
+            new Vector3(0, posizioneY, 0)
+        );
+
+        Vector3 posizioneContent = sr.content.InverseTransformPoint(posizioneMondo);
+
+        float distanzaDallAlto = sr.content.rect.yMax - posizioneContent.y;
+
+        float altezzaScorrimento = sr.content.rect.height - sr.viewport.rect.height;
+
+        if (altezzaScorrimento <= 0)
+            return;
+
+        float posizioneNormalizzata = 1f - (distanzaDallAlto / altezzaScorrimento);
+
+        sr.verticalNormalizedPosition = Mathf.Clamp01(posizioneNormalizzata);
+    }
+
+
+    private GameObject CreaRigaTappaUI(
+        Transform parent,
+        int numero,
+        string nome,
+        bool primaRiga,
+        bool ultimaRiga
+    )
+    {
+        GameObject riga = new GameObject(
+            "RigaTappa_" + numero,
+            typeof(RectTransform),
+            typeof(Image),
+            typeof(HorizontalLayoutGroup),
+            typeof(LayoutElement)
+        );
+
+        riga.transform.SetParent(parent, false);
+
+        Image sfondo = riga.GetComponent<Image>();
+        sfondo.color = Color.white;
+
+        // Arrotondamento degli angoli della riga
+        if (primaRiga && ultimaRiga)
+        {
+            sfondo.sprite = CreaSpriteForma(false, true, true);
+        }
+        else if (primaRiga)
+        {
+            sfondo.sprite = GetSpriteRigaPrimaTappa();
+        }
+        else if (ultimaRiga)
+        {
+            sfondo.sprite = GetSpriteRigaUltimaTappa();
+        }
+
+        if (sfondo.sprite != null)
+            sfondo.type = Image.Type.Sliced;
+
+        LayoutElement leRiga = riga.GetComponent<LayoutElement>();
+        leRiga.minHeight = 96;
+        leRiga.preferredHeight = 96;
+        leRiga.flexibleHeight = 0;
+        leRiga.flexibleWidth = 1;
+
+        HorizontalLayoutGroup layout = riga.GetComponent<HorizontalLayoutGroup>();
+        layout.padding = new RectOffset(12, 12, 4, 4);
+        layout.spacing = 16;
+        layout.childAlignment = TextAnchor.MiddleLeft;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+
+        // Cerchio numerato
+        GameObject cerchio = new GameObject(
+            "Numero",
+            typeof(RectTransform),
+            typeof(Image),
+            typeof(LayoutElement)
+        );
+
+        cerchio.transform.SetParent(riga.transform, false);
+
+        Image imgCerchio = cerchio.GetComponent<Image>();
+        imgCerchio.sprite = GetSpriteCerchioTappa();
+        imgCerchio.type = Image.Type.Simple;
+        imgCerchio.preserveAspect = true;
+        imgCerchio.color = coloreTappa;
+
+        LayoutElement leCerchio = cerchio.GetComponent<LayoutElement>();
+        leCerchio.minWidth = 76;
+        leCerchio.preferredWidth = 76;
+        leCerchio.minHeight = 76;
+        leCerchio.preferredHeight = 76;
+
+        // Numero nel cerchio
+        GameObject testoNumero = new GameObject(
+            "TestoNumero",
+            typeof(RectTransform),
+            typeof(TextMeshProUGUI)
+        );
+
+        testoNumero.transform.SetParent(cerchio.transform, false);
+
+        TextMeshProUGUI tmpNumero = testoNumero.GetComponent<TextMeshProUGUI>();
+        tmpNumero.fontMaterial = new Material(tmpNumero.fontSharedMaterial);
+        tmpNumero.fontMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, 0f);
+        tmpNumero.text = numero.ToString();
+        tmpNumero.fontSize = 36;
+        tmpNumero.fontStyle = FontStyles.Bold;
+        tmpNumero.color = Color.white;
+        tmpNumero.alignment = TextAlignmentOptions.Center;
+        tmpNumero.raycastTarget = false;
+
+        RectTransform rectNumero = testoNumero.GetComponent<RectTransform>();
+        rectNumero.anchorMin = Vector2.zero;
+        rectNumero.anchorMax = Vector2.one;
+        rectNumero.offsetMin = Vector2.zero;
+        rectNumero.offsetMax = Vector2.zero;
+
+        // Nome tappa
+        GameObject testoNome = new GameObject(
+            "NomeTappa",
+            typeof(RectTransform),
+            typeof(TextMeshProUGUI),
+            typeof(LayoutElement)
+        );
+
+        testoNome.transform.SetParent(riga.transform, false);
+
+        TextMeshProUGUI tmpNome = testoNome.GetComponent<TextMeshProUGUI>();
+        tmpNome.fontMaterial = new Material(tmpNome.fontSharedMaterial);
+        tmpNome.fontMaterial.SetFloat(ShaderUtilities.ID_OutlineWidth, 0f);
+        tmpNome.richText = false;
+        tmpNome.text = nome;
+        tmpNome.fontSize = 40;
+        tmpNome.fontStyle = FontStyles.Bold;
+        tmpNome.color = coloreTappa;
+        tmpNome.enableWordWrapping = true;
+        tmpNome.alignment = TextAlignmentOptions.Left;
+        tmpNome.raycastTarget = false;
+
+        LayoutElement leNome = testoNome.GetComponent<LayoutElement>();
+        leNome.flexibleWidth = 1;
+
+        return riga;
+    }
+
+    private void StampaGerarchiaItinerario(Transform elemento, int livello = 0)
+    {
+        if (elemento == null)
+            return;
+
+        string prefisso = new string(' ', livello * 2);
+
+        Debug.Log(
+            prefisso + elemento.name +
+            " | TMP: " + (elemento.GetComponent<TMP_Text>() != null) +
+            " | ScrollRect: " + (elemento.GetComponent<ScrollRect>() != null) +
+            " | Layout: " + (elemento.GetComponent<VerticalLayoutGroup>() != null)
+        );
+
+        foreach (Transform figlio in elemento)
+            StampaGerarchiaItinerario(figlio, livello + 1);
+    }
     private static void IconaPerTipo(string _p, UnityEngine.UI.Image _img_)
     {
         string hexColor = "#E0501F";

@@ -3418,49 +3418,120 @@ public class CreateTable : MonoBehaviour
     public List<TAPPE> getTAPPE(int lingua_id, long? id = null)
     {
         List<TAPPE> ret = new List<TAPPE>();
+
         getConnection();
+
         if (Verbose)
             Debug.Log("Stablished connection to: " + conn);
 
         using (dbconn = new SqliteConnection(conn))
         {
             dbconn.Open();
+
             if (Verbose)
                 Debug.Log("Connection opened to: " + conn);
+
             using (var dbcmd = dbconn.CreateCommand())
             {
-                sqlQuery = $"SELECT id, nome_tappa, colore, latitudine, longitudine FROM TAPPE WHERE attivo = 'Y' and latitudine is not null ";
+                sqlQuery = "SELECT id, nome_tappa, colore, latitudine, longitudine " +
+                           "FROM TAPPE WHERE attivo = 'Y' AND latitudine IS NOT NULL ";
+
                 if (id != null && id > 0)
                     sqlQuery += $" AND id = {id}";
+
                 Debug.Log(sqlQuery);
 
                 dbcmd.CommandText = sqlQuery;
+
                 IDataReader _reader = dbcmd.ExecuteReader();
+
                 while (_reader.Read())
                 {
-
                     TAPPE tappa = new TAPPE();
-                    tappa.id = _reader.GetInt64(0);
-                    tappa.nome_tappa = !_reader.IsDBNull(1) ? Regex.Unescape(_reader.GetString(1)) : "";
-                    tappa.colore = !_reader.IsDBNull(2) ? Regex.Unescape(_reader.GetString(2)) : "";
 
-                    double lo = !_reader.IsDBNull(3) ? _reader.GetFloat(3) : 0;
+                    tappa.id = _reader.GetInt64(0);
+
+                    tappa.nome_tappa = !_reader.IsDBNull(1)
+                        ? Regex.Unescape(_reader.GetString(1))
+                        : "";
+
+                    tappa.colore = !_reader.IsDBNull(2)
+                        ? Regex.Unescape(_reader.GetString(2))
+                        : "";
+
+                    // Lettura robusta delle coordinate SQLite
+                    double lo = LeggiDoubleSQLite(_reader, 3);
+
                     while (lo > 99)
                         lo /= 10;
+
                     tappa.latitudine = lo;
-                    double la = !_reader.IsDBNull(4) ? _reader.GetFloat(4) : 0;
+
+                    double la = LeggiDoubleSQLite(_reader, 4);
+
                     while (la > 99)
                         la /= 10;
+
                     tappa.longitudine = la;
 
+                    tappa.tappe_text = getTAPPE_TEXT(
+                        lingua_id,
+                        null,
+                        tappa.id
+                    );
 
-                    tappa.tappe_text = getTAPPE_TEXT(lingua_id, null, tappa.id);
                     ret.Add(tappa);
                 }
             }
+
             dbconn.Close();
         }
+
         return ret;
+    }
+    private double LeggiDoubleSQLite(IDataReader reader, int index)
+    {
+        if (reader.IsDBNull(index))
+            return 0;
+
+        object valore = reader.GetValue(index);
+
+        try
+        {
+            return System.Convert.ToDouble(
+                valore,
+                System.Globalization.CultureInfo.InvariantCulture
+            );
+        }
+        catch
+        {
+            string testo = valore.ToString();
+
+            if (double.TryParse(
+                testo,
+                System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out double risultato))
+            {
+                return risultato;
+            }
+
+            if (double.TryParse(
+                testo,
+                System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.CurrentCulture,
+                out risultato))
+            {
+                return risultato;
+            }
+
+            Debug.LogWarning(
+                $"Coordinate SQLite non convertibili. " +
+                $"Colonna: {index}, valore: {testo}"
+            );
+
+            return 0;
+        }
     }
     public List<TAPPE_TEXT> getTAPPE_TEXT(int lingua_id, int? id = null, long? tappa_id = null)
     {
