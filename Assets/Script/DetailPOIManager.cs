@@ -98,6 +98,33 @@ public class DetailPOIManager : MonoBehaviour, IPointerClickHandler
                 //POI
                 if (tipo == 3)
                 {
+                    // Nasconde il pannello dei dettagli specifici dell'itinerario
+                    if (Pois.dettaglioItinerario != null)
+                        Pois.dettaglioItinerario.SetActive(false);
+
+                    // Rimuove gli elementi UI creati per l'itinerario
+                    if (contenitoreItinerarioUI != null)
+                    {
+                        Transform content = contenitoreItinerarioUI.transform;
+
+                        string[] elementiDaRimuovere =
+                        {
+            "IntroduzioneItinerario",
+            "CardTappeItinerario"
+        };
+
+                        foreach (string nomeElemento in elementiDaRimuovere)
+                        {
+                            Transform elemento = content.Find(nomeElemento);
+
+                            if (elemento != null)
+                            {
+                                elemento.gameObject.SetActive(false);
+                                Destroy(elemento.gameObject);
+                            }
+                        }
+                    }
+
                     long lID;
                     if (long.TryParse(_ID, out lID))
                     {
