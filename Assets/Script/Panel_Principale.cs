@@ -1926,6 +1926,11 @@ public class Panel_Principale : MonoBehaviour
 
         StartCoroutine(BuildComuniList(comuni));
     }
+
+    private void OnEnable()
+    {
+        _towrite = true;
+    }
     private IEnumerator BuildComuniList(List<COMUNE> comuni)
     {
         const int batchSize = 20;

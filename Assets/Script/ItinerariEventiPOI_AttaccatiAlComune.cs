@@ -983,7 +983,7 @@ public class ItinerariEventiPOI_AttaccatiAlComune : MonoBehaviour
             Debug.Log("Errore nel caricamento delle notizie: " + www.error);
             www.Dispose();
 
-            caricamentoEventi = false;
+            caricamentoNotizie = false;
 
             yield break;
         }
