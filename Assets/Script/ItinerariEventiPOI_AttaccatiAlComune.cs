@@ -286,7 +286,16 @@ public class ItinerariEventiPOI_AttaccatiAlComune : MonoBehaviour
         }
         _DBClass = GameObject.FindWithTag("SQLite").GetComponent<DBClass>();
 
-
+        var _btn_loading = GameObject.Find("Button_loading");
+        if (_btn_loading != null)
+        {
+            _btn_loading.GetComponentInChildren<Text>().text = "Loading...";
+            foreach (var _app in _btn_loading.GetComponentsInChildren<Image>())
+            {
+                if (_app.name == "Image_loading")
+                    _app.gameObject.SetActive(true);
+            }
+        }
 
         // Start loading events
         //        StartCoroutine(CaricaEventiComune());
@@ -378,7 +387,7 @@ public class ItinerariEventiPOI_AttaccatiAlComune : MonoBehaviour
                         }
                         else
                             POIList = new List<POI>();
-                        if (_tipo_dettaglio_da_vedere == 0 || _tipo_dettaglio_da_vedere == 1)
+                        if (_tipo_dettaglio_da_vedere == 0 || _tipo_dettaglio_da_vedere == 1 || PERCORSOList.Count == 0)
                         {
 
                             foreach (var _percorso in _DBClass.GetPERCORSO(null, null, null, _selected_comune.id, _filterName, tipo_percorso, tipo_navigazione, true))
@@ -419,21 +428,31 @@ public class ItinerariEventiPOI_AttaccatiAlComune : MonoBehaviour
         }
 
     }
+
+
     private void OnDisable()
     {
-        BtnIDescrizione.onClick.RemoveListener(BtnIDescrizioneClicked);
-        BtnItinerari.onClick.RemoveListener(BtnItinerariClicked);
+        if (BtnIDescrizione != null)
+            BtnIDescrizione.onClick.RemoveListener(BtnIDescrizioneClicked);
+
+        if (BtnItinerari != null)
+            BtnItinerari.onClick.RemoveListener(BtnItinerariClicked);
+
         if (BtnEventi != null)
             BtnEventi.onClick.RemoveListener(BtnEventiClicked);
+
         if (BtnNotizie != null)
             BtnNotizie.onClick.RemoveListener(BtnNotizieClicked);
+
         if (BtnPOI != null)
             BtnPOI.onClick.RemoveListener(BtnPOIClicked);
-        _tipo_dettaglio_da_vedere = tab_da_visualizzare_all_apertura;
-        BtnIDescrizioneClicked();
-        ResetNumberOfRowToShow(false);
-    }
 
+        // Ripristina lo stato iniziale senza aggiornare l'interfaccia
+        _OLD_tipo_dettaglio_da_vedere = 0;
+        _tipo_dettaglio_da_vedere = 0;
+        _NumberOfItemsToShow = 20;
+        scrollPosition = Vector2.zero;
+    }
     public void Reload()
     {
         OnEnable();

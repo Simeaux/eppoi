@@ -239,7 +239,7 @@ public class Panel_POI : MonoBehaviour
                 PlayerPrefs.SetString("poi_selezionato", "");
         }
 
-        selected_tab.text = "0";
+        selected_tab.text = "3";
         //PlayerPrefs.SetString("istat", "");
         _panel_poi.SetActive(false);
         if (_panel_comune != null)

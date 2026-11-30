@@ -322,11 +322,12 @@ public class MenuPrincipale : MonoBehaviour
                 ""
             );
             PlayerPrefs.SetInt($"show_poi", 1);
-
+            NascondiSpinnerPesoComune();
             if (GameObject.FindObjectOfType<GestioneTab>() != null)
             {
                 GameObject.FindObjectOfType<GestioneTab>().selectes_btn_index(3);
             }
+            yield break;
         }
 
         // =====================================================

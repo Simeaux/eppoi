@@ -25,6 +25,7 @@ public class Panel_Comune : MonoBehaviour
     public Text txtPuntiDiInteresse;
     public Text txtEventi;
     public Text txtNotizie;
+    public UnityEngine.UI.Button btnPoi;
 
 
     public GameObject _scrollDesccrizione;
@@ -244,6 +245,7 @@ public class Panel_Comune : MonoBehaviour
         }
         _scrollDesccrizione.SetActive(false);
         _scrollOggetti.SetActive(true);
+        btnPoi.onClick.Invoke();
     }
     private void OnDisable()
     {

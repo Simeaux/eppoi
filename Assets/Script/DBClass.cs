@@ -26,8 +26,7 @@ public class DBClass : MonoBehaviour
     }
     private void Awake()
     {
-        _createTable = new GameObject("Cool GameObject made from Code 1");
-        createTable = _createTable.AddComponent<CreateTable>();
+        createTable = _createTableInstance();
         StartCoroutine(GetLatLonUsingGPS());
     }
 
@@ -404,6 +403,7 @@ public class DBClass : MonoBehaviour
         {
             StartCoroutine(GetLatLonUsingGPS());
         }
+        createTable = _createTableInstance();
         return createTable.getCOMUNI(PlayerPrefs.GetInt("lingua_selezionata"), istat, nome, id, (float?)_latitudine, (float?)_longitudine, _almeno_un_poi);
     }
     public List<COMUNE_IMMAGINI> getCOMUNI_IMMAGINI(int? id = null, int? comune_id = null)
@@ -457,30 +457,44 @@ public class DBClass : MonoBehaviour
         return createTable.getGROUP_TIPO_POI_TEXT(PlayerPrefs.GetInt("lingua_selezionata"), id, value);
     }
 
+    private CreateTable _createTableInstance()
+    {
+        if (_createTable == null)
+        {
+            _createTable = new GameObject("Cool GameObject made from Code");
+            createTable = _createTable.AddComponent<CreateTable>();
+        }
+        else
+        {
+            createTable = _createTable.GetComponent<CreateTable>();
+            if (createTable == null)
+            {
+                createTable = _createTable.AddComponent<CreateTable>();
+            }
+        }
+        return createTable;
+    }
 
     public void CreateDB(Slider slider)
     {
-        _createTable = new GameObject("Cool GameObject made from Code 2");
-        createTable = _createTable.AddComponent<CreateTable>();
+        createTable = _createTableInstance();
+
         createTable.CreateDB(true, slider);
     }
     public void RemovePersistent_DB(Slider slider, Slider sliderchunk, Button italiano, Button inglese, Toggle NonChiedereNuovamente, Canvas Canvas_DB_Corrotto, Canvas Canvas_Errore_connessione, Canvas Canvas_Manca_Spazio, Canvas Canvas_Prompt_Download, Text Testo_Info_Download, Button Bottone_Conferma, Button Bottone_Annulla)
     {
-        _createTable = new GameObject("Cool GameObject made from Code 3");
-        createTable = _createTable.AddComponent<CreateTable>();
+        createTable = _createTableInstance();
         createTable.RemovePersistent_DB();
         createTable.copyDB(slider, sliderchunk, italiano, inglese, NonChiedereNuovamente, Canvas_DB_Corrotto, Canvas_Errore_connessione, Canvas_Manca_Spazio, Canvas_Prompt_Download, Testo_Info_Download, Bottone_Conferma, Bottone_Annulla);
     }
     public void PersistentToStraming_DB()
     {
-        _createTable = new GameObject("Cool GameObject made from Code 4");
-        createTable = _createTable.AddComponent<CreateTable>();
+        createTable = _createTableInstance();
         createTable.PersistentToStraming_DB();
     }
     public void UpdateDB(Slider slider)
     {
-        _createTable = new GameObject("Cool GameObject made from Code 5");
-        createTable = _createTable.AddComponent<CreateTable>();
+        createTable = _createTableInstance();
         createTable.CreateDB(false, slider);
     }
 
@@ -689,8 +703,7 @@ public class DBClass : MonoBehaviour
 
     public void copyDB(Slider loadingBar, Slider loadingChunkBar, Button italiano, Button inglese, Toggle NonChiedereNuovamente, Canvas Canvas_DB_Corrotto, Canvas Canvas_Errore_connessione, Canvas Canvas_Manca_Spazio, Canvas Canvas_Prompt_Download, Text Testo_Info_Download, Button Bottone_Conferma, Button Bottone_Annulla)
     {
-        _createTable = new GameObject("Cool GameObject made from Code 6");
-        createTable = _createTable.AddComponent<CreateTable>();
+        createTable = _createTableInstance();
         createTable.copyDB(loadingBar, loadingChunkBar, italiano, inglese, NonChiedereNuovamente, Canvas_DB_Corrotto, Canvas_Errore_connessione, Canvas_Manca_Spazio, Canvas_Prompt_Download, Testo_Info_Download, Bottone_Conferma, Bottone_Annulla);
     }
     public float CalculateDistance(double lat_1, double lat_2, double long_1, double long_2)
@@ -731,12 +744,7 @@ public class DBClass : MonoBehaviour
                     _createTable = null;
                 }
 
-                _createTable = new GameObject(
-                    "Cool GameObject made from Code 7"
-                );
-
-                createTable =
-                    _createTable.AddComponent<CreateTable>();
+                createTable = _createTableInstance();
             }
 
             if (createTable == null)

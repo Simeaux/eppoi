@@ -72,7 +72,7 @@ public class Select_language : MonoBehaviour
         }
         _lingua_selezionata = PlayerPrefs.GetInt("lingua_selezionata");
         _DBClass.copyDB(slider, slider_chunk, BtnItaliano, BtnInglese, NonChiedereNuovamente, Canvas_DB_Corrotto, Canvas_Errore_connessione, Canvas_Manca_Spazio, Canvas_Prompt_Download, Testo_Info_Download, Bottone_Conferma, Bottone_Annulla);
-        txtNonChiedereNuovamente.text = _lingua_selezionata == 1 ? "Non chiedere nuovamente" : "Don't ask again";
+        //txtNonChiedereNuovamente.text = _lingua_selezionata == 1 ? "Non chiedere nuovamente" : "Don't ask again";
         if (PlayerPrefs.GetString("apri_direttamente_il_poi_selezionato") != "")
         {
             panel_select_language.SetActive(false);

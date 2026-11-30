@@ -1901,7 +1901,8 @@ public class CreateTable : MonoBehaviour
                     $"POI.indirizzo, POI.visitabile, POI.distanza_dal_centro, " +
                     //                    $"ABS({SafeSubString(_latitudine.ToString().Replace(".", ""), 7).Replace(",","")} - substr(POI.latitudine, 0,7) + {SafeSubString( _longitudine.ToString().Replace(".", ""), 7).Replace(",", "")} - substr(POI.longitudine, 0,7))  as distance , " +
                     $"ABS({SafeSubString(_latitudine.ToString(), 7).Replace(",", ".")} - CAST(substr(POI.latitudine, 0,7) AS REAL) + {SafeSubString(_longitudine.ToString(), 7).Replace(",", ".")} - CAST(substr(POI.longitudine, 0,7) AS REAL))  as distance , " +
-                    $"POI.mod_dte " +
+                    $"POI.mod_dte , " +
+                    $"EXISTS(SELECT 1 FROM POI_IMMAGINI WHERE POI.id = POI_IMMAGINI.poi_id) AS n_img " +
                     "FROM POI " +
                     $"left join POI_TEXT on POI.id = POI_TEXT.poi_id  and POI_TEXT.lingua_id = {lingua_id} " +
                     "left join POIXTIPO on POI.id = POIXTIPO.poi_id " +
@@ -1922,12 +1923,12 @@ public class CreateTable : MonoBehaviour
                     sqlQuery += $" and POI.id in (select poi_id from POIXTAPPE where tappa_id in (select tappa_id from TAPPEXPERCORSI where percorso_id = {percorso_id}))";
                 if (!string.IsNullOrEmpty(uuid))
                     sqlQuery += $" AND POI.uuid like '%{uuid}%'";
-                sqlQuery += $" GROUP BY POI.id ";
+                sqlQuery += $" GROUP BY POI.nome ";
                 if (get_max_date_update != null && get_max_date_update == true)
                     sqlQuery += $" ORDER BY POI.mod_dte DESC LIMIT 1";
                 else
                 {
-                    sqlQuery += $" ORDER BY distance";
+                    sqlQuery += $" ORDER BY n_img DESC, distance";
                     if (maxrow > 0)
                         sqlQuery += $" LIMIT {maxrow}";
                 }
