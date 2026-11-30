@@ -83,6 +83,13 @@ public class DetailPOIManager : MonoBehaviour, IPointerClickHandler
             {
                 Pois.descrizione.text = string.Empty;
                 Pois.scrollview_list_img.gameObject.SetActive(true);
+string _tipo_visualizzato = "";
+                if (tipo == 3)
+                    _tipo_visualizzato = _lingua_selezionata == 1 ? "PUNTO DI INTERESSE" : "POINT OF INTEREST";
+                else if (tipo == 1)
+                    _tipo_visualizzato = _lingua_selezionata == 1 ? "ITINERARIO" : "Itinerary";
+                else if (tipo == 2)
+                    _tipo_visualizzato = _lingua_selezionata == 1 ? "EVENTO" : "Event";
                 //POI
                 if (tipo == 3)
                 {
@@ -183,7 +190,7 @@ public class DetailPOIManager : MonoBehaviour, IPointerClickHandler
                                     Pois.name.text = _p.nome;
                                 if (Pois.nameComune != null)
                                 {
-                                    Pois.nameComune.text = $"{_p.comune}";
+                                    Pois.nameComune.text = $"{_p.comune} - {_tipo_visualizzato}";
                                 }
                                 if (Pois.tipo != null)
                                     Pois.tipo.text = _p.tipo_list_descrizione();
@@ -371,10 +378,16 @@ public class DetailPOIManager : MonoBehaviour, IPointerClickHandler
                                         {
                                             if (_oggettiItinerario != null)
                                             {
+                                                _oggettiItinerario.gameObject.SetActive(true);
                                                 Text _textDistanza = _oggettiItinerario.gameObject.transform.Find("Titolo").GetComponent<Text>();
                                                 if (_textDistanza != null)
                                                     _textDistanza.text = _p.lunghezza;
                                             }
+                                        }
+                                        else
+                                        {
+                                            if (_oggettiItinerario != null)
+                                                _oggettiItinerario.gameObject.SetActive(false);
                                         }
                                         _oggettiItinerario = _panelItinerario.gameObject.transform.Find("dislivello");
                                         if (_p.dislivello != null && !string.IsNullOrEmpty(_p.dislivello))
@@ -382,10 +395,16 @@ public class DetailPOIManager : MonoBehaviour, IPointerClickHandler
 
                                             if (_oggettiItinerario != null)
                                             {
+                                                _oggettiItinerario.gameObject.SetActive(true);
                                                 Text _textDislivello = _oggettiItinerario.gameObject.transform.Find("Titolo").GetComponent<Text>();
                                                 if (_textDislivello != null)
                                                     _textDislivello.text = _p.dislivello;
                                             }
+                                        }
+                                        else
+                                        {
+                                            if (_oggettiItinerario != null)
+                                                _oggettiItinerario.gameObject.SetActive(false);
                                         }
                                         _oggettiItinerario = _panelItinerario.gameObject.transform.Find("tipo");
                                         if (_oggettiItinerario != null)
