@@ -18,6 +18,7 @@ using static System.Net.Mime.MediaTypeNames;
 using TMPro;
 using static ItinerariEventiPOI_AttaccatiAlComune;
 using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
 
 public class ICanvas : MonoBehaviour
 {
@@ -43,9 +44,9 @@ public class ICanvas : MonoBehaviour
     public GameObject PanelPOI;
     public AbstractMap abstractMap;
 
-    public Toggle _togglePOI;
+    public Button _buttonPOI;
     public UnityEngine.UI.Text gruppo_tipo_poi;
-    public Toggle _toggleitinerari;
+    public Button _buttoItinerari;
     public Toggle _manifatturiero;
     public Toggle _enogastronomico;
     public Toggle _cicloturistico;
@@ -85,8 +86,8 @@ public class ICanvas : MonoBehaviour
             if (_component.name == "Text")
                 _component.text = _lingua_selezionata == 1 ? "Cerca" : "Search";
         }
-        _togglePOI.GetComponentInChildren<UnityEngine.UI.Text>().text = _lingua_selezionata == 1 ? "Solo Punti di interesse" : "Only Points of interest";
-        _toggleitinerari.GetComponentInChildren<UnityEngine.UI.Text>().text = _lingua_selezionata == 1 ? "Solo itinerari" : "Only Itineraries";
+        _buttonPOI.GetComponentInChildren<UnityEngine.UI.Text>().text = _lingua_selezionata == 1 ? "Punti di interesse" : "Points of interest";
+        _buttoItinerari.GetComponentInChildren<UnityEngine.UI.Text>().text = _lingua_selezionata == 1 ? "Itinerari" : "Itineraries";
         // Elements.Btnremovefilter.GetComponentInChildren<UnityEngine.UI.Text>().text = _lingua_selezionata == 1 ? "Mostra nella mappa" : "Show on map";
     }
     // Start is called before the first frame update
@@ -188,10 +189,10 @@ public class ICanvas : MonoBehaviour
         else
         {
             var filter_text = "";
-            if (_togglePOI.isOn)
-                filter_text = _lingua_selezionata == 1 ? "Solo Punti di interesse" : "Only Points of interest";
-            if (_toggleitinerari.isOn)
-                filter_text = _lingua_selezionata == 1 ? "Solo itinerari" : "Only Itineraries";
+            if (_buttonPOI.gameObject == EventSystem.current.currentSelectedGameObject)
+                filter_text = _lingua_selezionata == 1 ? "Punti di interesse" : "Points of interest";
+            if (_buttoItinerari.gameObject == EventSystem.current.currentSelectedGameObject)
+                filter_text = _lingua_selezionata == 1 ? "Itinerari" : "Itineraries";
             Elements.testo_filtro.text = _grid_comune.captionText.text + " " + filter_text;
         }
 
@@ -216,7 +217,8 @@ public class ICanvas : MonoBehaviour
         if (PlayerPrefs.GetInt("show_grid_poi") == 2)
         {
             search_filterPOI = false;
-            panel_all_White.SetActive(false);
+            if (panel_all_White.activeSelf)
+                panel_all_White.SetActive(false);
             if (PlayerPrefs.GetString("poi_selezionato") != "")
                 PanelPOI.GetComponent<DetailPOIManager>().OpenDetailAtID(PlayerPrefs.GetString("poi_selezionato"), true, false, 3);
             else if (PlayerPrefs.GetString("percorso_selezionato") != "")
@@ -230,8 +232,9 @@ public class ICanvas : MonoBehaviour
                 GameObject.FindObjectOfType<FreeMap>().Ricalcola_Centro(true);
                 GameObject.FindObjectOfType<FreeMap>().zoom.text = "10";
             }
-            search_filterPOI = false;
-            panel_all_White.SetActive(false);
+
+            //search_filterPOI = false;
+
         }
         if (PlayerPrefs.GetInt("show_grid_poi") == 1 && !panel_all_White.activeSelf)
         {
@@ -409,7 +412,22 @@ public class ICanvas : MonoBehaviour
                     else if (_component.name == "id")
                         _component.text = $"{_iep.tipo};{_iep.id}";
                     else if (_component.name == "Distanza")
-                        _component.text = _component.text.Replace("{0}", _iep.distance.ToString("0.##"));
+                    {
+                        _component.gameObject.SetActive(false);
+                        if (_iep.distance > 0)
+                        {
+                            if (_iep.distance / 1000 < 1)
+                            {
+                                _component.text = _component.text.Replace("{0}", _iep.distance.ToString("0.##") + " m " + (_lingua_selezionata == 1 ? "dalla tua posizione" : "from your location"));
+                                _component.gameObject.SetActive(true);
+                            }
+                            else
+                            {
+                                _component.text = _component.text.Replace("{0}", (_iep.distance / 1000).ToString("0.##") + " km " + (_lingua_selezionata == 1 ? "dalla tua posizione" : "from your location"));
+                                _component.gameObject.SetActive(true);
+                            }
+                        }
+                    }
                     else if (_component.name == "NomeComune")
                         _component.text = _iep.nome_comune;
                     else if (_component.name == "DescrizioneBreve")
@@ -592,7 +610,15 @@ public class ICanvas : MonoBehaviour
         if (_grid_comune.value > 0)
             comune_id = _comuni_id[_grid_comune.value];
         List<POI> _POI = new List<POI>();
-        if ((_togglePOI.isOn) || (!_togglePOI.isOn && !_toggleitinerari.isOn))
+
+
+
+        bool _buttonPOI_selected = _buttonPOI.GetComponentsInChildren<UnityEngine.UI.Image>().Any(x => x.name == "Image_selected");
+        bool _buttonItinerari_selected = _buttoItinerari.GetComponentsInChildren<UnityEngine.UI.Image>().Any(x => x.name == "Image_selected");
+
+
+
+        if (_buttonPOI_selected || (!_buttonPOI_selected && !_buttonItinerari_selected))
         {
             int c = -1;
             if (int.TryParse(gruppo_tipo_poi.text, out c))
@@ -627,7 +653,7 @@ public class ICanvas : MonoBehaviour
 
         _extract.setPOIList(POIList);
         var _listPercorsi = new List<PERCORSO>();
-        if ((_toggleitinerari.isOn) || (!_toggleitinerari.isOn && !_togglePOI.isOn))
+        if (_buttonItinerari_selected || (!_buttonPOI_selected && !_buttonItinerari_selected))
         {
 
             string tipo_percorso = "";

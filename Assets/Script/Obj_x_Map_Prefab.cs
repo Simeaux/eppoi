@@ -34,31 +34,61 @@ using System.Globalization;
 public class Obj_x_Map_Prefab : MonoBehaviour
 {
     public AbstractMap _map;
-   public Vector2d _latLong; // La posizione geografica fissa dell'oggetto
+    public Vector2d _latLong; // La posizione geografica fissa dell'oggetto
     public List<Vector2d> Waypoints; // I tuoi punti Lat/Lon
     private LineRenderer _line;
+
+
+
+
+
+
+
+    private bool _isSubscribed = false;
 
     void Awake()
     {
         _line = GetComponent<LineRenderer>();
     }
 
+    void OnEnable()
+    {
+        SubscribeToMap();
+    }
+
     public void Enable()
     {
-       if (_map != null) _map.OnUpdated += UpdatePosition;
+        SubscribeToMap();
+        UpdatePosition();
+    }
+
+    private void SubscribeToMap()
+    {
+        if (_map == null || _isSubscribed)
+            return;
+
+        _map.OnUpdated -= UpdatePosition;
+        _map.OnUpdated += UpdatePosition;
+
+        _isSubscribed = true;
     }
 
     void OnDisable()
     {
-        // Importante: disiscriviti quando l'oggetto viene rimosso
-        if (_map != null)
+        if (_map != null && _isSubscribed)
+        {
             _map.OnUpdated -= UpdatePosition;
+            _isSubscribed = false;
+        }
     }
+
+
 
     public void UpdatePosition()
     {
         // Questa funzione viene chiamata automaticamente dopo UpdateMap()
-
+        if (_map == null || !_map.isActiveAndEnabled)
+            return;
 
         if (Waypoints == null || Waypoints.Count() < 2)
         {

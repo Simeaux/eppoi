@@ -12,6 +12,8 @@ using System.Text.RegularExpressions;
 using System.Linq;
 using UnityEngine.Analytics;
 
+using UnityEngine.Android;
+
 public class ReadForMe : MonoBehaviour
 {
     public TMP_Text testo;
@@ -26,20 +28,44 @@ public class ReadForMe : MonoBehaviour
 #if UNITY_ANDROID
     AndroidJavaObject _tts;
     TTSListener listener;
+    private bool _ttsReady = false;
 #endif
+
     public void Start()
     {
 #if UNITY_ANDROID
-        using (AndroidJavaClass unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+        try
         {
-            AndroidJavaObject currentActivity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity");
-            AndroidJavaObject context = currentActivity.Call<AndroidJavaObject>("getApplicationContext");
+            AndroidJavaObject currentActivity = AndroidApplication.currentActivity;
 
-            listener = new TTSListener();
-            _tts = new AndroidJavaObject("android.speech.tts.TextToSpeech", context, listener);
+            if (currentActivity == null)
+            {
+                UnityEngine.Debug.LogError("ReadForMe: Activity Android non disponibile.");
+                return;
+            }
+
+            AndroidJavaObject context =
+                currentActivity.Call<AndroidJavaObject>("getApplicationContext");
+
+            listener = new TTSListener(this);
+
+            _tts = new AndroidJavaObject(
+                "android.speech.tts.TextToSpeech",
+                context,
+                listener
+            );
+
+            context.Dispose();
+
+            UnityEngine.Debug.Log("ReadForMe: inizializzazione TTS avviata.");
+        }
+        catch (System.Exception e)
+        {
+            UnityEngine.Debug.LogError("ReadForMe: errore inizializzazione TTS: " + e);
         }
 #endif
     }
+
     private void OnEnable()
     {
         Container.enabled = true;
@@ -143,7 +169,7 @@ public class ReadForMe : MonoBehaviour
     private void SpeakAndroid(string message, int tipo_chiamata)
     {
 #if UNITY_ANDROID
-        if (listener != null)
+        if (_tts != null && _ttsReady)
         {
             _tts.Call<int>("speak", message, tipo_chiamata, null, "uniqueId");
         }
@@ -157,8 +183,25 @@ public class ReadForMe : MonoBehaviour
     // Listener necessario per l'inizializzazione Android
     class TTSListener : AndroidJavaProxy
     {
-        public TTSListener() : base("android.speech.tts.TextToSpeech$OnInitListener") { }
-        void onInit(int status) { }
+        private ReadForMe _owner;
+
+        public TTSListener(ReadForMe owner) :
+            base("android.speech.tts.TextToSpeech$OnInitListener")
+        {
+            _owner = owner;
+        }
+
+        public void onInit(int status)
+        {
+            if (_owner != null)
+            {
+                _owner._ttsReady = (status == 0);
+
+                UnityEngine.Debug.Log(_owner._ttsReady
+                    ? "TTS Android inizializzato correttamente."
+                    : "Errore inizializzazione TTS Android.");
+            }
+        }
     }
 
 
@@ -186,9 +229,34 @@ public class ReadForMe : MonoBehaviour
     private void StopAndroid()
     {
 #if UNITY_ANDROID
-        _tts.Call<int>("stop");
+        if (_tts != null && _ttsReady)
+        {
+            _tts.Call<int>("stop");
+        }
 #endif
     }
+
+
+    private void OnDestroy()
+    {
+#if UNITY_ANDROID
+        if (_tts != null)
+        {
+            if (_ttsReady)
+            {
+                _tts.Call<int>("stop");
+            }
+
+            _tts.Call("shutdown");
+            _tts.Dispose();
+            _tts = null;
+        }
+
+        _ttsReady = false;
+#endif
+    }
+
+
     public void PauseSpeak()
     {
         if (ttsProcess != null && !ttsProcess.HasExited)

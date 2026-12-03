@@ -10,23 +10,25 @@ public class ExtractDataForMap : MonoBehaviour
     private List<TAPPEXPERCORSI> TappeXPercorsiList;
     private DBClass _DBClass;
     // Start is called before the first frame update
+
     public void getstart()
     {
         _DBClass = GameObject.FindWithTag("SQLite").GetComponent<DBClass>();
-        Debug.Log("Extract");
-        //PoiList = _DBClass.getPOI(null, null, null, 100, null, null, false);
-        if (PlayerPrefs.GetString("percorso_selezionato") != "")
-        {
-            PoiList = new List<POI>();
-            PercorsoList = _DBClass.GetPERCORSO(long.Parse(PlayerPrefs.GetString("percorso_selezionato")), null, true);
-            TappeXPercorsiList = _DBClass.getTAPPEXPERCORSI(null, null, long.Parse(PlayerPrefs.GetString("percorso_selezionato")));
-        }
-        else
-        {
-            PoiList = _DBClass.getPOIxMap("");
-            PercorsoList = _DBClass.GetPERCORSO(null, null, true);
-            TappeXPercorsiList = _DBClass.getTAPPEXPERCORSI(null, null, null);
-        }
+
+        Debug.Log("Extract - Caricamento completo");
+
+        // Carico TUTTI i POI
+        PoiList = _DBClass.getPOIxMap("");
+
+        // Carico TUTTI gli itinerari
+        PercorsoList = _DBClass.GetPERCORSO(null, null, true);
+
+        // Carico TUTTE le tappe associate agli itinerari
+        TappeXPercorsiList = _DBClass.getTAPPEXPERCORSI(null, null, null);
+
+        Debug.Log("POI caricati: " + (PoiList?.Count ?? 0));
+        Debug.Log("Itinerari caricati: " + (PercorsoList?.Count ?? 0));
+        Debug.Log("Tappe caricate: " + (TappeXPercorsiList?.Count ?? 0));
     }
 
     public void aggiornaPoiList(double[] punti = null)

@@ -658,42 +658,63 @@ public class DBClass : MonoBehaviour
     public double _longitudine;
     public double _latitudine;
 
+
     public IEnumerator GetLatLonUsingGPS()
     {
-        //Input.location.Start();
         int maxWait = 5;
-        while (Input.location.status == LocationServiceStatus.Initializing && maxWait > 0)
+
+        // Verifica che il servizio di localizzazione sia disponibile
+        if (!Input.location.isEnabledByUser)
         {
-            yield return new WaitForSeconds(1);
-            maxWait--;
+            Debug.LogWarning("Localizzazione non abilitata sul dispositivo.");
+        }
+        else
+        {
+            // Avvia il servizio GPS
+            Input.location.Start();
+
+            // Attende l'inizializzazione
+            while (Input.location.status == LocationServiceStatus.Initializing && maxWait > 0)
+            {
+                yield return new WaitForSeconds(1);
+                maxWait--;
+            }
+
+            // Se la posizione è disponibile
+            if (Input.location.status == LocationServiceStatus.Running)
+            {
+                _longitudine = Input.location.lastData.longitude;
+                _latitudine = Input.location.lastData.latitude;
+
+                Debug.Log("GPS rilevato: " + _latitudine + " / " + _longitudine);
+
+                if (_latitudine != 0 && _longitudine != 0)
+                {
+                    PlayerPrefs.SetString("_latitudine", _latitudine.ToString());
+                    PlayerPrefs.SetString("_longitudine", _longitudine.ToString());
+                }
+            }
+            else
+            {
+                Debug.LogWarning("GPS non disponibile: " + Input.location.status);
+            }
         }
 
-        //Debug.Log("waiting before getting lat and lon");
-
-        // Access granted and location value could be retrieve
-        _longitudine = Input.location.lastData.longitude;
-        _latitudine = Input.location.lastData.latitude;
-
-        PlayerPrefs.SetString("_latitudine", _latitudine.ToString());
-        PlayerPrefs.SetString("_longitudine", _longitudine.ToString());
-        //AddLocation(latitude, longitude);
-
-        if (Input.location.status == LocationServiceStatus.Stopped && _latitudine == 0)
+        // Se non abbiamo una posizione valida, recupera l'ultima salvata
+        if (_latitudine == 0 || _longitudine == 0)
         {
-            if (PlayerPrefs.HasKey("_longitudine"))
-                double.TryParse(PlayerPrefs.GetString("_longitudine"), out _longitudine);
-            else
-                _longitudine = 13.0091695785522;
-
             if (PlayerPrefs.HasKey("_latitudine"))
                 double.TryParse(PlayerPrefs.GetString("_latitudine"), out _latitudine);
             else
                 _latitudine = 43.2534828186035;
 
+            if (PlayerPrefs.HasKey("_longitudine"))
+                double.TryParse(PlayerPrefs.GetString("_longitudine"), out _longitudine);
+            else
+                _longitudine = 13.0091695785522;
         }
-        //        Debug.Log(Input.location.status + "  lat:" + _latitudine + "  long:" + _longitudine);
-        //Stop retrieving location
-        //Input.location.Stop();
+
+        Debug.Log("Coordinate utilizzate: " + _latitudine + " / " + _longitudine);
     }
 
     public string pulisciHTML(string testo)

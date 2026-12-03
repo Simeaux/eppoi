@@ -8,7 +8,6 @@ public class CanvasLoader : MonoBehaviour
 {
     public Text lblCaricamento;
     public Image logo;
-    public RawImage _RawImage;
 
     private int _lingua_selezionata = 1;
     // Start is called before the first frame update
@@ -22,14 +21,6 @@ public class CanvasLoader : MonoBehaviour
     {
         if (logo != null)
             logo.transform.Rotate(0, 0, -0.4f);
-    }
-    void OnEnable()
-    {
-        if (_RawImage != null)
-        {
-            VideoPlayer videoPlayer = GetComponent<VideoPlayer>();
-            videoPlayer.Play();
-        }
     }
 
 }

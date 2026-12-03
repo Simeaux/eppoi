@@ -25,7 +25,7 @@ public class DetailPOIManager : MonoBehaviour, IPointerClickHandler
 
     public bool _from_search_filter = false;
 
-
+    public GameObject PanelMAP;
 
 
     private double _latitudine_scelta;
@@ -82,6 +82,12 @@ public class DetailPOIManager : MonoBehaviour, IPointerClickHandler
         //Debug.Log($"Arrivo qui con id: {ID} tipo: {tipo}");
         if (PlayerPrefs.GetInt("show_grid_poi") == 2)
             PlayerPrefs.SetInt("show_grid_poi", 1);
+
+
+        // Disattiva la mappa senza ricrearla
+        if (PanelMAP != null)
+            PanelMAP.SetActive(false);
+
         if (!DetailPOI.enabled || from_comune)
         {
             if (_ID != "")
@@ -2016,8 +2022,13 @@ public class DetailPOIManager : MonoBehaviour, IPointerClickHandler
         //    PanelDownOfPanlMap.SetActive(true);
         DetailPOI.enabled = false;
         DetailPOI.gameObject.SetActive(false);
+
         if (portami_la != null)
             portami_la.gameObject.SetActive(false);
+
+        // Riattiva la mappa senza ricrearla
+        if (PanelMAP != null)
+            PanelMAP.SetActive(true);
     }
     public void Mostra_nella_mappa()
     {

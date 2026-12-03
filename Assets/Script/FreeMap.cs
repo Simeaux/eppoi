@@ -107,117 +107,72 @@ public class FreeMap : MonoBehaviour
         Debug.Log("START GPS");
         StartCoroutine(StartMap());
     }
+
     IEnumerator StartMap()
     {
-        yield return StartCoroutine(FindLatLon());
+        _DBClass = GameObject.FindWithTag("SQLite").GetComponent<DBClass>();
 
-        double.TryParse(
-    lon.text,
-    NumberStyles.Any,
-    CultureInfo.InvariantCulture,
-    out centerLongitude);
+        _extract = GameObject.FindWithTag("SQLite").GetComponent<ExtractDataForMap>();
 
-        double.TryParse(
-            lat.text,
-            NumberStyles.Any,
-            CultureInfo.InvariantCulture,
-            out centerLatitude);
+        // Recupera le coordinate (GPS oppure ultima posizione salvata)
+        yield return StartCoroutine(_DBClass.GetLatLonUsingGPS());
+
+        // Trasferisce le coordinate nei campi utilizzati da Mapbox
+        centerLongitude = _DBClass._longitudine;
+        centerLatitude = _DBClass._latitudine;
+
+        lon.text = centerLongitude.ToString(CultureInfo.InvariantCulture);
+        lat.text = centerLatitude.ToString(CultureInfo.InvariantCulture);
 
         selectedzoom = 15;
-
         zoom.text = "15";
 
-        planeToCameraDistance =
-            Vector3.Distance(
-                abstractMap.transform.position,
-                Camera.main.transform.position);
+        planeToCameraDistance = Vector3.Distance(
+            abstractMap.transform.position,
+            Camera.main.transform.position
+        );
 
-        screenResolution =
-            new Vector2(Screen.width, Screen.height);
+        screenResolution = new Vector2(Screen.width, Screen.height);
 
         MatchPlaneToScreenSize();
 
-
         POIGo = new List<GameObject>();
 
-        _DBClass =
-            GameObject.FindWithTag("SQLite")
-            .GetComponent<DBClass>();
-
-        _extract =
-            GameObject.FindWithTag("SQLite")
-            .GetComponent<ExtractDataForMap>();
-
+        // Carica gli oggetti solo dopo aver stabilito le coordinate
+        Debug.Log("PRIMA DI getstart");
         _extract.getstart();
-
-
-        yield return StartCoroutine(
-            _DBClass.GetLatLonUsingGPS()
-        );
-
+        Debug.Log("DOPO getstart");
 
         GetMapbox();
-
     }
-    IEnumerator FindLatLon()
-    {
-        // Check if the user has location service enabled.
-        if (!Input.location.isEnabledByUser)
-            Debug.Log("Location not enabled on device or app does not have permission to access location");
-
-        // Starts the location service.
-        Input.location.Start(5, 5);
-
-        // Waits until the location service initializes
-        int maxWait = 20;
-        while (Input.location.status == LocationServiceStatus.Initializing && maxWait > 0)
-        {
-            yield return new WaitForSeconds(1);
-            maxWait--;
-        }
-
-        // If the service didn't initialize in 20 seconds this cancels location service use.
-        if (maxWait < 1)
-        {
-            Debug.Log("Timed out");
-            yield break;
-        }
-
-        // If the connection failed this cancels location service use.
-        if (Input.location.status == LocationServiceStatus.Failed)
-        {
-            Debug.LogError("Unable to determine device location");
-            yield break;
-        }
-        else
-        {
-            // If the connection succeeded, this retrieves the device's current location and displays it in the Console window.
-            Debug.Log("Location: " + Input.location.lastData.latitude + " " + Input.location.lastData.longitude + " " + Input.location.lastData.altitude + " " + Input.location.lastData.horizontalAccuracy + " " + Input.location.lastData.timestamp);
-            lon.text = Input.location.lastData.longitude.ToString(CultureInfo.InvariantCulture);
-            lat.text = Input.location.lastData.latitude.ToString(CultureInfo.InvariantCulture);
-        }
-
-        // Stops the location service if there is no need to query location updates continuously.
-        //Input.location.Stop();
-    }
-
 
     //Update è chiamato a ogni frame
     private double _latitudine;
     private double _longitudine;
     private bool _markerCreato = false;
+    private bool _richiestaGPSAvviata = false;
     private void Update()
     {
-
         if (!_markerCreato)
         {
-            StartCoroutine(_DBClass.GetLatLonUsingGPS());
+            if (_DBClass == null)
+                _DBClass = GameObject.FindWithTag("SQLite").GetComponent<DBClass>();
+
+            if (!_richiestaGPSAvviata)
+            {
+                _richiestaGPSAvviata = true;
+                StartCoroutine(_DBClass.GetLatLonUsingGPS());
+            }
+
             if (_DBClass._latitudine != 0 && _DBClass._longitudine != 0)
             {
-                if (_latitudine != _DBClass._latitudine || _longitudine != _DBClass._longitudine)
-                    _markerCreato = true;
+                _markerCreato = true;
+
                 _latitudine = _DBClass._latitudine;
                 _longitudine = _DBClass._longitudine;
+
+                // Da qui lascia invariato il codice
+                // che crea il marker ImHere.
 
 
 
@@ -354,8 +309,13 @@ public class FreeMap : MonoBehaviour
                         if (!string.IsNullOrEmpty(p.name))
                             PlayerPrefs.SetString("poi_selezionato", p.name);
                         PanelPOI.GetComponent<DetailPOIManager>().OpenDetailAtID(p.name, false, false, 3);
+
+                        var itinerari = GameObject.FindObjectOfType<ItinerariEventiPOI_AttaccatiAlComune>();
+
+                        if (itinerari != null)
+                            itinerari.Reload();
+
                         PanelMAP.SetActive(false);
-                        GameObject.FindObjectOfType<ItinerariEventiPOI_AttaccatiAlComune>().Reload();
                     }
                     else if (long.TryParse(p.name.Replace("(Clone)", ""), out var _app2))
                     {
@@ -365,8 +325,12 @@ public class FreeMap : MonoBehaviour
                             long _id = txp.FirstOrDefault().percorso_id;
                             PlayerPrefs.SetString("percorso_selezionato", _id.ToString());
                             PanelPOI.GetComponent<DetailPOIManager>().OpenDetailAtID(_id.ToString(), false, false, 1);
+                            var itinerari = GameObject.FindObjectOfType<ItinerariEventiPOI_AttaccatiAlComune>();
+
+                            if (itinerari != null)
+                                itinerari.Reload();
+
                             PanelMAP.SetActive(false);
-                            GameObject.FindObjectOfType<ItinerariEventiPOI_AttaccatiAlComune>().Reload();
                         }
                     }
 
@@ -490,8 +454,8 @@ public class FreeMap : MonoBehaviour
         abstractMap.UpdateMap(new Vector2d(centerLatitude, centerLongitude), ((float)selectedzoom));
 
         //abstractMap.
-        Dx.text = "-1";
-        Dy.text = "-1";
+        Dx.text = "0";
+        Dy.text = "0";
 
 
 
@@ -535,7 +499,18 @@ public class FreeMap : MonoBehaviour
         //Destroy(gameObject.GetComponent<MeshRenderer>().material.GetTexture("_MainTex"));
         //gameObject.GetComponent<MeshRenderer>().material.SetTexture("_MainTex", ((DownloadHandlerTexture)www.downloadHandler).texture);
         //abstractMap.SetLoadingTexture(((DownloadHandlerTexture)www.downloadHandler).texture);
+
+
+
+        Debug.Log(
+    "GETMAPBOX - Lat: " + centerLatitude +
+    " Lon: " + centerLongitude +
+    " Zoom: " + selectedzoom
+);
+
         abstractMap.UpdateMap(new Vector2d(centerLatitude, centerLongitude), (float)selectedzoom);
+
+        Debug.Log("GETMAPBOX - UpdateMap eseguito");
 
         /*
         _markerPrefab.layer = 99;
@@ -650,6 +625,13 @@ public class FreeMap : MonoBehaviour
     }
     private void DrawCustomRoute()
     {
+        Debug.Log("MAPPA - INIZIO DrawCustomRoute");
+        Debug.Log("MAPPA - AbstractMap active: " + abstractMap.isActiveAndEnabled);
+        Debug.Log("MAPPA - GOObject active: " + GOObject.activeInHierarchy);
+        Debug.Log("MAPPA - Texture: " +
+            (abstractMap.GetComponent<Renderer>() != null
+                ? abstractMap.GetComponent<Renderer>().material.mainTexture
+                : null));
         Debug.Log("DrawCustomRoute in " + DateTime.Now.ToString("hh.mm.ss.ffffff"));
         if (_extract == null)
         {
@@ -730,6 +712,8 @@ public class FreeMap : MonoBehaviour
         List<double> already_inserted = new List<double>();
         List<POI> _poi_list = _extract.getPoiList();//.Where(o => Between(o.longitudine, tmp_boundingBox[0], tmp_boundingBox[2]) && Between(o.latitudine, tmp_boundingBox[1], tmp_boundingBox[3]) || (!string.IsNullOrEmpty(ID_selected) && ID_selected == o.ID.ToString())).ToList();
 
+        Debug.Log("MAPPA - POI da caricare: " + _poi_list.Count);
+
         foreach (POI _p in _poi_list)
         {
             if (_p != null)
@@ -792,6 +776,9 @@ public class FreeMap : MonoBehaviour
             }
         }
         Debug.Log("DrawCustomRoute POI  " + DateTime.Now.ToString("hh.mm.ss.ffffff"));
+
+        Debug.Log("MAPPA - FINE DrawCustomRoute");
+        Debug.Log("MAPPA - Oggetti creati: " + POIGo.Count);
 
         try
         {/*
@@ -970,6 +957,7 @@ public class FreeMap : MonoBehaviour
         */
         Debug.Log("DrawCustomRoute out " + DateTime.Now.ToString("hh.mm.ss.ffffff"));
     }
+
     public void OnBtnHere()
     {
         StartCoroutine(OnBtnHereCoroutine());

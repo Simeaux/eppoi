@@ -75,7 +75,7 @@ public class CreateTable : MonoBehaviour
 
         if (!string.IsNullOrEmpty(risultato))
         {
-            Debug.Log("Testo originale: " + risultato);
+            //Debug.Log("Testo originale: " + risultato);
 
             // ============================================================
             // CERCA IL FILE AUDIO
@@ -109,7 +109,7 @@ public class CreateTable : MonoBehaviour
                     audioUrl = tuoDominio + audioUrl;
                 }
 
-                Debug.Log("Audio URL Assoluto Generato: " + audioUrl);
+                //Debug.Log("Audio URL Assoluto Generato: " + audioUrl);
 
                 // Generiamo il link pulito per TMP (Evitiamo <u> che può dare problemi a FindIntersectingLink)
                 string linkAudio = "\n<link=\"" + audioUrl + "\"><color=#007BFF>▶ Ascolta l'audio</color></link>\n";
@@ -342,7 +342,7 @@ public class CreateTable : MonoBehaviour
                                 {
                                     string tableName = reader.GetString(0);
 
-                                    Debug.Log("TABLE FOUND => " + tableName);
+                                    //Debug.Log("TABLE FOUND => " + tableName);
 
                                     if (tableName == "SETTING")
                                         databaseValido = true;
@@ -3267,9 +3267,11 @@ public class CreateTable : MonoBehaviour
                     sqlQuery += $" AND tipo_navigazione = '{tipo_navigazione}'";
                 if (groupedByCodice.HasValue && groupedByCodice.Value)
                     sqlQuery += $" GROUP BY codice ";
+                else
+                    sqlQuery += $" GROUP BY nome_percorso";
                 dbcmd.CommandText = sqlQuery;
-                if (Verbose)
-                    Debug.Log(sqlQuery);
+                //if (Verbose)
+                Debug.Log(sqlQuery);
                 IDataReader _reader = dbcmd.ExecuteReader();
                 while (_reader.Read())
                 {
@@ -3439,7 +3441,7 @@ public class CreateTable : MonoBehaviour
                 if (id != null && id > 0)
                     sqlQuery += $" AND id = {id}";
 
-                Debug.Log(sqlQuery);
+                //Debug.Log(sqlQuery);
 
                 dbcmd.CommandText = sqlQuery;
 

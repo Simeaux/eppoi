@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+
 public class AutoRectMap : MonoBehaviour
 {
     public RawImage mappaUI;    // Trascina la Raw Image della ScrollView
